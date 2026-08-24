@@ -1,35 +1,59 @@
-import sqlite3
+import psycopg2
 from datetime import datetime
 
 
-DB_NAME = "fraud_history.db"
+# =========================================================
+# PostgreSQL Configuration
+# =========================================================
 
+DB_CONFIG = {
+    "host": "localhost",
+    "port": 5432,
+    "database": "credit_guard",
+    "user": "postgres",
+    "password": "nandini999"
+}
+
+
+# =========================================================
+# Database Connection
+# =========================================================
 
 def get_connection():
-    return sqlite3.connect(DB_NAME)
+    return psycopg2.connect(**DB_CONFIG)
 
+
+# =========================================================
+# Initialize Database
+# =========================================================
 
 def init_db():
-    conn = get_connection()
 
+    conn = get_connection()
     cursor = conn.cursor()
 
     cursor.execute("""
         CREATE TABLE IF NOT EXISTS transactions (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            transaction_time REAL,
-            amount REAL,
+            id SERIAL PRIMARY KEY,
+            transaction_time DOUBLE PRECISION,
+            amount DOUBLE PRECISION,
             prediction INTEGER,
-            fraud_probability REAL,
+            fraud_probability DOUBLE PRECISION,
             risk_level TEXT,
             result TEXT,
-            created_at TEXT
+            created_at TIMESTAMP
         )
     """)
 
     conn.commit()
+
+    cursor.close()
     conn.close()
 
+
+# =========================================================
+# Save Transaction
+# =========================================================
 
 def save_transaction(
     transaction_time,
@@ -41,7 +65,6 @@ def save_transaction(
 ):
 
     conn = get_connection()
-
     cursor = conn.cursor()
 
     cursor.execute("""
@@ -54,7 +77,7 @@ def save_transaction(
             result,
             created_at
         )
-        VALUES (?, ?, ?, ?, ?, ?, ?)
+        VALUES (%s, %s, %s, %s, %s, %s, %s)
     """, (
         transaction_time,
         amount,
@@ -62,17 +85,22 @@ def save_transaction(
         fraud_probability,
         risk_level,
         result,
-        datetime.now().isoformat()
+        datetime.now()
     ))
 
     conn.commit()
+
+    cursor.close()
     conn.close()
 
+
+# =========================================================
+# Get Transaction History
+# =========================================================
 
 def get_transactions():
 
     conn = get_connection()
-
     cursor = conn.cursor()
 
     cursor.execute("""
@@ -91,6 +119,7 @@ def get_transactions():
 
     rows = cursor.fetchall()
 
+    cursor.close()
     conn.close()
 
     return rows

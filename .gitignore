@@ -2,7 +2,9 @@ __pycache__
 __pycache__/*
 myenv
 myenv/*
+react\node_modules/*
 dataset
 dataset/*
 *.csv
+
 # i dont know
